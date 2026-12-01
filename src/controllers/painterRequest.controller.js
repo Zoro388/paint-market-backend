@@ -7,6 +7,7 @@ import { sendPainterAcceptedEmail } from "../services/painterAcceptedEmail.servi
 import { sendPainterDeclinedEmail } from "../services/painterDeclinedEmail.service.js";
 import PainterProfile from "../models/PainterProfile.js";
 import { notifyAdminsOfPainterBooking } from "../services/adminNotificationSender.service.js";
+import { sendAdminEmailNotification } from "../services/adminEmailNotification.service.js";
 
 export const createPainterRequest = asyncHandler(async (req, res) => {
   const { selectedPainter, ...requestData } = req.body;
@@ -87,6 +88,8 @@ try{
 
 }
 // Notify admins when a customer books a specific painter
+
+// Notify admins when a customer books a specific painter.
 if (populatedRequest?.selectedPainter) {
   try {
     await notifyAdminsOfPainterBooking(populatedRequest);
@@ -96,7 +99,34 @@ if (populatedRequest?.selectedPainter) {
       error,
     );
   }
+
+  // Send admin email notification.
+  sendAdminEmailNotification({
+    title: "New Painter Booking Request",
+    subtitle: "A customer has submitted a request for a painter.",
+    subject: "New Painter Booking Request - Paint Domain",
+    details: {
+      "Customer Name": populatedRequest.fullName,
+      "Customer Email": populatedRequest.email,
+      "Customer Phone": populatedRequest.phoneNumber,
+      "Property Location": populatedRequest.propertyLocation,
+      "Project Type": populatedRequest.projectType,
+      "Preferred Start Date": populatedRequest.preferredStartDate
+        ? new Date(populatedRequest.preferredStartDate).toLocaleDateString("en-NG")
+        : "Not provided",
+      "Selected Painter": `${populatedRequest.selectedPainter.user?.firstName || ""} ${populatedRequest.selectedPainter.user?.lastName || ""}`.trim() || "Not provided",
+      "Painter Email": populatedRequest.selectedPainter.user?.email || "Not provided",
+      "Painter Phone": populatedRequest.selectedPainter.user?.phoneNumber || "Not provided",
+      "Request Reference": populatedRequest._id,
+    },
+  }).catch((error) => {
+    console.error(
+      "Admin painter booking email failed:",
+      error.message,
+    );
+  });
 }
+
   res.status(201).json({
     success: true,
     message: "Painter request submitted successfully",

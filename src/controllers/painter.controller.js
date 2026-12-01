@@ -1,10 +1,4 @@
-// import mongoose from "mongoose";
-// import User from "../models/User.js";
-// import PainterProfile from "../models/PainterProfile.js";
-// import asyncHandler from "../utils/asyncHandler.js";
-// import { uploadBuffer } from "../utils/cloudinaryUpload.js";
-// import { sendPainterWelcomeEmail } from "../services/painterWelcomeEmail.service.js";
-// import { sendPainterRegistrationNotification } from "../services/painterAdminNotification.service.js";
+
 
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -18,6 +12,8 @@ import { deleteFile } from "../utils/cloudinaryUpload.js";
 import { sendPainterPendingEmail } from "../services/painterPendingEmail.service.js";
 import { sendPainterRejectedEmail } from "../services/painterRejectedEmail.service.js";
 import { sendPainterApprovedEmail } from "../services/painterApprovedEmail.service.js";
+
+import { sendAdminEmailNotification } from "../services/adminEmailNotification.service.js";
 // import PainterProfile from "../models/PainterProfile.js";
 // import { uploadBuffer, deleteFile } from "../utils/cloudinaryUpload.js";
 /*
@@ -387,6 +383,40 @@ asyncHandler(async (req, res) => {
             );
 
         });
+                /*
+        |--------------------------------------------------------------------------
+        | SEND ADMIN PAINTER REGISTRATION EMAIL
+        |--------------------------------------------------------------------------
+        */
+
+        sendAdminEmailNotification({
+
+            title: "New Painter Registration",
+
+            subtitle: "A new painter has registered on Paint Domain and is awaiting review.",
+
+            subject: "New Painter Registration - Paint Domain",
+
+            details: {
+
+                "Painter Name": `${user.firstName} ${user.lastName}`,
+
+                "Email Address": user.email,
+
+                "Phone Number": user.phoneNumber,
+
+                "Registration Date": new Date().toLocaleString(),
+
+            },
+
+        }).catch((error) => {
+
+            console.error(
+                "Admin painter registration email failed:",
+                error.message
+            );
+
+        });
 
         /*
         |--------------------------------------------------------------------------
@@ -418,6 +448,12 @@ asyncHandler(async (req, res) => {
     }
 
 });
+
+
+
+
+
+
 
 /*
 |--------------------------------------------------------------------------

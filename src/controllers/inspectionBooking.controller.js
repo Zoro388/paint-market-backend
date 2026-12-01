@@ -7,6 +7,9 @@ import InspectionBooking from "../models/InspectionBooking.js";
 
 import { notifyAdminsOfPaidInspection } from "../services/adminNotificationSender.service.js";
 
+import { sendAdminEmailNotification } from "../services/adminEmailNotification.service.js";
+import { sendInspectionBookingConfirmationEmail } from "../services/inspectionBookingEmail.service.js";
+
 import {
   initializeInspectionBookingPayment,
   verifyInspectionBookingPayment,
@@ -325,6 +328,34 @@ export const verifyInspectionBooking = async (req, res) => {
         notificationError?.message,
       );
     }
+
+        // Send inspection payment email to Paint Domain admin.
+    sendAdminEmailNotification({
+      title: "New Paid Inspection Booking",
+      subtitle: "A customer has successfully paid for an inspection booking.",
+      subject: "New Paid Inspection Booking - Paint Domain",
+      details: {
+        "Customer Name": booking.fullName,
+        "Customer Email": booking.email,
+        "Customer Phone": booking.phoneNumber,
+        "Inspection Date": new Date(booking.inspectionDate).toLocaleString(),
+        "Property Location": [
+          booking.exactAddress,
+          booking.lga,
+          booking.state || booking.location,
+        ].filter(Boolean).join(", "),
+        "Inspection Fee": `₦${Number(booking.inspectionFee || 0).toLocaleString("en-NG")}`,
+        "Payment Status": "Paid",
+        "Booking Reference": booking._id,
+      },
+    }).catch((error) => {
+      console.error("Admin inspection email failed:", error.message);
+    });
+
+    // Send payment confirmation to the customer.
+    sendInspectionBookingConfirmationEmail(booking).catch((error) => {
+      console.error("Customer inspection email failed:", error.message);
+    });
 
     return res.json({
       success: true,

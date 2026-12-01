@@ -1,6 +1,7 @@
 
 import { sendEmail } from "./email.service.js";
 import { emailLayout } from "../templates/emailTemplate.js";
+import { generateOrderInvoicePdf } from "./invoicePdf.service.js";
 
 const escapeHtml = (value) =>
   String(value ?? "")
@@ -76,20 +77,36 @@ export const sendOrderConfirmationEmail = async (order) => {
       buttonLink: process.env.FRONTEND_URL,
     });
 
+    // Generate the Smart-Choice branded PDF invoice.
+    const invoicePdf = await generateOrderInvoicePdf(order);
+
+    // Send the order confirmation email with the PDF invoice attached.
     const result = await sendEmail({
       to: order.email,
       subject: "Your Order Has Been Confirmed - Paint Domain",
       html,
+      attachments: [
+        {
+          filename: `Smart-Choice-Invoice-${String(order._id).slice(-6)}.pdf`,
+          content: invoicePdf.toString("base64"),
+        },
+      ],
     });
 
     if (result?.error) {
       throw new Error(result.error.message || "Email delivery failed");
     }
 
-    console.log(`Order confirmation email sent to ${order.email}`);
+    console.log(
+      `Order confirmation email and PDF invoice sent to ${order.email}`
+    );
+
     return result;
   } catch (error) {
-    console.error("Order confirmation email failed:", error.message);
+    console.error(
+      "Order confirmation email failed:",
+      error.message
+    );
     throw error;
   }
 };

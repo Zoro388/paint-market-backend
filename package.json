@@ -27,6 +27,7 @@
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
     "multer-storage-cloudinary": "^4.0.0",
+    "pdfkit": "^0.21.0",
     "resend": "^6.12.4",
     "sanitize-html": "^2.17.6",
     "slugify": "^1.6.9",

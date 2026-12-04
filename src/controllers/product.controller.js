@@ -20,6 +20,52 @@
 
 // /*
 // |--------------------------------------------------------------------------
+// | DISCOUNT HELPERS
+// |--------------------------------------------------------------------------
+// */
+
+// const parseDiscountBoolean = (value, fallback) => {
+//   if (value === undefined || value === null || value === "") {
+//     return fallback;
+//   }
+
+//   if (typeof value === "boolean") {
+//     return value;
+//   }
+
+//   const normalized = String(value).trim().toLowerCase();
+
+//   if (["true", "1", "yes", "on"].includes(normalized)) {
+//     return true;
+//   }
+
+//   if (["false", "0", "no", "off"].includes(normalized)) {
+//     return false;
+//   }
+
+//   return null;
+// };
+
+// const parseDiscountPercentage = (value, fallback) => {
+//   if (value === undefined || value === null || value === "") {
+//     return fallback;
+//   }
+
+//   const percentage = Number(value);
+
+//   if (
+//     !Number.isFinite(percentage) ||
+//     percentage < 0 ||
+//     percentage > 100
+//   ) {
+//     return null;
+//   }
+
+//   return percentage;
+// };
+
+// /*
+// |--------------------------------------------------------------------------
 // | Upload Image To Cloudinary
 // |--------------------------------------------------------------------------
 // */
@@ -85,6 +131,43 @@
 //     return res.status(400).json({
 //       success: false,
 //       message: "Invalid fulfilment type.",
+//     });
+//   }
+
+//   /*
+//   |--------------------------------------------------------------------------
+//   | Validate Discount Settings
+//   |--------------------------------------------------------------------------
+//   */
+
+//   const discountEnabled = parseDiscountBoolean(
+//     req.body.discountEnabled,
+//     false
+//   );
+
+//   if (discountEnabled === null) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Invalid discount setting.",
+//     });
+//   }
+
+//   const discountPercentage = parseDiscountPercentage(
+//     req.body.discountPercentage,
+//     0
+//   );
+
+//   if (discountPercentage === null) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Discount percentage must be between 0 and 100.",
+//     });
+//   }
+
+//   if (discountEnabled && discountPercentage <= 0) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Enter a valid discount percentage before enabling the discount.",
 //     });
 //   }
 
@@ -260,6 +343,8 @@
 //       productCategory: req.body.productCategory,
 //       productDescription: req.body.productDescription,
 //       price: Number(req.body.price),
+//       discountEnabled,
+//       discountPercentage,
 //       coverageInformation: req.body.coverageInformation,
 //       productFeatures,
 //       questions,
@@ -277,6 +362,8 @@
 //     productCategory: req.body.productCategory,
 //     productDescription: req.body.productDescription,
 //     price: Number(req.body.price),
+//     discountEnabled,
+//     discountPercentage,
 //     coverageInformation: req.body.coverageInformation,
 //     productFeatures,
 //     questions,
@@ -447,6 +534,43 @@
 
 //   /*
 //   |--------------------------------------------------------------------------
+//   | Validate Discount Settings
+//   |--------------------------------------------------------------------------
+//   */
+
+//   const discountEnabled = parseDiscountBoolean(
+//     req.body.discountEnabled,
+//     Boolean(product.discountEnabled)
+//   );
+
+//   if (discountEnabled === null) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Invalid discount setting.",
+//     });
+//   }
+
+//   const discountPercentage = parseDiscountPercentage(
+//     req.body.discountPercentage,
+//     Number(product.discountPercentage || 0)
+//   );
+
+//   if (discountPercentage === null) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Discount percentage must be between 0 and 100.",
+//     });
+//   }
+
+//   if (discountEnabled && discountPercentage <= 0) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Enter a valid discount percentage before enabling the discount.",
+//     });
+//   }
+
+//   /*
+//   |--------------------------------------------------------------------------
 //   | Separate Uploaded Files
 //   |--------------------------------------------------------------------------
 //   */
@@ -587,6 +711,10 @@
 //   product.price =
 //     req.body.price ??
 //     product.price;
+
+//   product.discountEnabled = discountEnabled;
+
+//   product.discountPercentage = discountPercentage;
 
 //   product.coverageInformation =
 //     req.body.coverageInformation ??
@@ -820,6 +948,7 @@
 
 
 
+
 import Product from "../models/Product.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import cloudinary from "../config/cloudinary.js";
@@ -839,6 +968,40 @@ const FULFILMENT_TYPE_OPTIONS = [
   "ready_stock",
   "made_to_order",
 ];
+
+/*
+|--------------------------------------------------------------------------
+| PRODUCT CATEGORY HELPER
+|--------------------------------------------------------------------------
+*/
+
+const parseProductCategories = (value) => {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  let categories;
+
+  if (Array.isArray(value)) {
+    categories = value;
+  } else {
+    try {
+      const parsed = JSON.parse(value);
+      categories = Array.isArray(parsed) ? parsed : [parsed];
+    } catch {
+      // Supports older requests that send one plain category.
+      categories = [value];
+    }
+  }
+
+  return [
+    ...new Set(
+      categories
+        .map((category) => String(category).trim())
+        .filter(Boolean)
+    ),
+  ];
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -923,6 +1086,23 @@ export const createProduct = asyncHandler(async (req, res) => {
       originalname: file.originalname,
     }))
   );
+
+  /*
+  |--------------------------------------------------------------------------
+  | Validate Product Categories
+  |--------------------------------------------------------------------------
+  */
+
+  const productCategories = parseProductCategories(
+    req.body.productCategory
+  );
+
+  if (!productCategories || productCategories.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Please select at least one product category.",
+    });
+  }
 
   /*
   |--------------------------------------------------------------------------
@@ -1162,7 +1342,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   console.dir(
     {
       productName: req.body.productName,
-      productCategory: req.body.productCategory,
+      productCategory: productCategories,
       productDescription: req.body.productDescription,
       price: Number(req.body.price),
       discountEnabled,
@@ -1181,7 +1361,7 @@ export const createProduct = asyncHandler(async (req, res) => {
 
   const product = await Product.create({
     productName: req.body.productName,
-    productCategory: req.body.productCategory,
+    productCategory: productCategories,
     productDescription: req.body.productDescription,
     price: Number(req.body.price),
     discountEnabled,
@@ -1522,9 +1702,26 @@ export const updateProduct = asyncHandler(async (req, res) => {
     req.body.productName ??
     product.productName;
 
-  product.productCategory =
-    req.body.productCategory ??
-    product.productCategory;
+  /*
+  |--------------------------------------------------------------------------
+  | Update Product Categories
+  |--------------------------------------------------------------------------
+  */
+
+  if (req.body.productCategory !== undefined) {
+    const productCategories = parseProductCategories(
+      req.body.productCategory
+    );
+
+    if (!productCategories || productCategories.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one product category.",
+      });
+    }
+
+    product.productCategory = productCategories;
+  }
 
   product.productDescription =
     req.body.productDescription ??

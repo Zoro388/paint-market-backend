@@ -180,157 +180,79 @@ import mongoose from "mongoose";
 
 const questionSchema = new mongoose.Schema(
   {
-    question: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    answer: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+    question: { type: String, required: true, trim: true },
+    answer: { type: String, required: true, trim: true },
   },
-  {
-    _id: false,
-  }
+  { _id: false }
 );
 
 const variantSchema = new mongoose.Schema(
   {
-    colourName: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    colourCode: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
+    colourName: { type: String, required: true, trim: true },
+    colourCode: { type: String, required: true, trim: true },
     image: {
-      url: {
-        type: String,
-        required: true,
-      },
-
-      publicId: {
-        type: String,
-        required: true,
-      },
+      url: { type: String, required: true },
+      publicId: { type: String, required: true },
     },
   },
-  {
-    _id: true,
-  }
+  { _id: true }
 );
 
 const productSchema = new mongoose.Schema(
   {
-    productName: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+    productName: { type: String, required: true, trim: true },
 
+    // A product can belong to multiple categories.
     productCategory: {
-      type: String,
+      type: [
+        {
+          type: String,
+          trim: true,
+        },
+      ],
       required: true,
-    },
-
-    productDescription: {
-      type: String,
-      required: true,
-    },
-
-    productImages: [
-      {
-        type: String,
+      validate: {
+        validator: (categories) =>
+          Array.isArray(categories) && categories.length > 0,
+        message: "Please select at least one product category.",
       },
-    ],
-
-    variants: {
-      type: [variantSchema],
-      default: [],
     },
 
-    // Original product price. This is never replaced by the discount.
-    price: {
-      type: Number,
-      required: true,
-    },
-
-    // Discount settings
-    discountEnabled: {
-      type: Boolean,
-      default: false,
-    },
-
-    discountPercentage: {
-      type: Number,
-      default: 0,
-      min: 0,
-      max: 100,
-    },
-
-    coverageInformation: {
-      type: String,
-    },
-
-    productFeatures: [
-      {
-        type: String,
-      },
-    ],
-
-    questions: {
-      type: [questionSchema],
-      default: [],
-    },
+    productDescription: { type: String, required: true },
+    productImages: [{ type: String }],
+    variants: { type: [variantSchema], default: [] },
+    price: { type: Number, required: true },
+    discountEnabled: { type: Boolean, default: false },
+    discountPercentage: { type: Number, default: 0, min: 0, max: 100 },
+    coverageInformation: { type: String },
+    productFeatures: [{ type: String }],
+    questions: { type: [questionSchema], default: [] },
 
     stockAvailability: {
       type: String,
-      enum: [
-        "available",
-        "out_of_stock",
-      ],
+      enum: ["available", "out_of_stock"],
       default: "available",
     },
 
     fulfilmentType: {
       type: String,
-      enum: [
-        "ready_stock",
-        "made_to_order",
-      ],
+      enum: ["ready_stock", "made_to_order"],
       default: "ready_stock",
     },
 
     status: {
       type: String,
-      enum: [
-        "active",
-        "inactive",
-      ],
+      enum: ["active", "inactive"],
       default: "active",
     },
   },
   {
     timestamps: true,
-    toJSON: {
-      virtuals: true,
-    },
-    toObject: {
-      virtuals: true,
-    },
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
 
-// Automatically calculate the discounted price.
-// The original price is never changed.
 productSchema.virtual("discountedPrice").get(function () {
   if (
     !this.discountEnabled ||
@@ -347,9 +269,6 @@ productSchema.virtual("discountedPrice").get(function () {
   return Number(discounted.toFixed(2));
 });
 
-const Product = mongoose.model(
-  "Product",
-  productSchema
-);
+const Product = mongoose.model("Product", productSchema);
 
 export default Product;

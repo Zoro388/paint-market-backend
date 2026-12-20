@@ -1,3 +1,235 @@
+// import mongoose from "mongoose";
+
+// const orderItemSchema = new mongoose.Schema(
+//   {
+//     itemType: {
+//       type: String,
+//       enum: ["product", "tool"],
+//       default: "product",
+//     },
+
+//     product: {
+//       type: mongoose.Schema.Types.ObjectId,
+//       ref: "Product",
+//       default: null,
+//     },
+
+//     tool: {
+//       type: mongoose.Schema.Types.ObjectId,
+//       ref: "Tool",
+//       default: null,
+//     },
+
+//     productName: {
+//       type: String,
+//       required: true,
+//     },
+
+//     selectedColour: {
+//       type: String,
+//       default: "Default",
+//     },
+
+//     quantity: {
+//       type: Number,
+//       required: true,
+//       min: 1,
+//     },
+
+//     unitPrice: {
+//       type: Number,
+//       required: true,
+//       min: 0,
+//     },
+
+//     subtotal: {
+//       type: Number,
+//       required: true,
+//       min: 0,
+//     },
+//   },
+//   { _id: false }
+// );
+
+// const orderSchema = new mongoose.Schema(
+//   {
+//     user: {
+//       type: mongoose.Schema.Types.ObjectId,
+//       ref: "User",
+//       required: true,
+//     },
+
+//     customerName: {
+//       type: String,
+//       required: true,
+//     },
+
+//     email: {
+//       type: String,
+//       required: true,
+//     },
+
+//     phoneNumber: {
+//       type: String,
+//       required: true,
+//     },
+
+//     deliveryAddress: {
+//       type: String,
+//       required: true,
+//     },
+
+//     state: {
+//       type: String,
+//       required: true,
+//     },
+
+//     city: {
+//       type: String,
+//       required: true,
+//     },
+
+//     orderedProducts: {
+//       type: [orderItemSchema],
+//       required: true,
+//       validate: {
+//         validator: (items) => items.length > 0,
+//         message: "An order must contain at least one item",
+//       },
+//     },
+
+//     totalAmount: {
+//       type: Number,
+//       required: true,
+//       min: 0,
+//     },
+
+//     // Referral tracking
+//     referral: {
+//       referralCode: {
+//         type: String,
+//         default: "",
+//         uppercase: true,
+//         trim: true,
+//       },
+
+//       referredBy: {
+//         type: mongoose.Schema.Types.ObjectId,
+//         ref: "User",
+//         default: null,
+//       },
+
+//       referrerRole: {
+//         type: String,
+//         enum: ["customer", "painter", null],
+//         default: null,
+//       },
+
+//       percentage: {
+//         type: Number,
+//         default: 0,
+//         min: 0,
+//         max: 100,
+//       },
+
+//       bonusAmount: {
+//         type: Number,
+//         default: 0,
+//         min: 0,
+//       },
+
+//       bonusStatus: {
+//         type: String,
+//         enum: [
+//           "not_applicable",
+//           "pending",
+//           "credited",
+//           "reversed",
+//         ],
+//         default: "not_applicable",
+//       },
+
+//       creditedAt: {
+//         type: Date,
+//         default: null,
+//       },
+//     },
+
+//     // Wallet contribution to this order
+//     walletPayment: {
+//       amount: {
+//         type: Number,
+//         default: 0,
+//         min: 0,
+//       },
+
+//       status: {
+//         type: String,
+//         enum: [
+//           "not_used",
+//           "reserved",
+//           "deducted",
+//           "released",
+//           "reversed",
+//         ],
+//         default: "not_used",
+//       },
+
+//       deductedAt: {
+//         type: Date,
+//         default: null,
+//       },
+//     },
+
+//     // Amount remaining for external payment.
+//     externalPaymentAmount: {
+//       type: Number,
+//       default: 0,
+//       min: 0,
+//     },
+
+//     paymentMethod: {
+//       type: String,
+//       enum: ["flutterwave", "nomba", "bank-transfer"],
+//       required: true,
+//     },
+
+//     paymentStatus: {
+//       type: String,
+//       enum: ["pending", "paid", "failed"],
+//       default: "pending",
+//     },
+
+//     paymentReference: {
+//       type: String,
+//       default: "",
+//     },
+
+//     orderStatus: {
+//       type: String,
+//       enum: [
+//         "pending",
+//         "processing",
+//         "shipped",
+//         "delivered",
+//         "cancelled",
+//       ],
+//       default: "pending",
+//     },
+
+//     notes: {
+//       type: String,
+//       default: "",
+//     },
+//   },
+//   {
+//     timestamps: true,
+//   }
+// );
+
+// export default mongoose.model("Order", orderSchema);
+
+
 
 import mongoose from "mongoose";
 
@@ -8,44 +240,38 @@ const orderItemSchema = new mongoose.Schema(
       enum: ["product", "tool"],
       default: "product",
     },
-
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
       default: null,
     },
-
     tool: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Tool",
       default: null,
     },
-
-    // Kept for compatibility with existing order displays.
     productName: {
       type: String,
       required: true,
     },
-
     selectedColour: {
       type: String,
       default: "Default",
     },
-
     quantity: {
       type: Number,
       required: true,
       min: 1,
     },
-
     unitPrice: {
       type: Number,
       required: true,
+      min: 0,
     },
-
     subtotal: {
       type: Number,
       required: true,
+      min: 0,
     },
   },
   { _id: false }
@@ -58,37 +284,30 @@ const orderSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-
     customerName: {
       type: String,
       required: true,
     },
-
     email: {
       type: String,
       required: true,
     },
-
     phoneNumber: {
       type: String,
       required: true,
     },
-
     deliveryAddress: {
       type: String,
       required: true,
     },
-
     state: {
       type: String,
       required: true,
     },
-
     city: {
       type: String,
       required: true,
     },
-
     orderedProducts: {
       type: [orderItemSchema],
       required: true,
@@ -97,17 +316,107 @@ const orderSchema = new mongoose.Schema(
         message: "An order must contain at least one item",
       },
     },
-
     totalAmount: {
       type: Number,
       required: true,
+      min: 0,
+    },
+
+    referral: {
+      referralCode: {
+        type: String,
+        default: "",
+        uppercase: true,
+        trim: true,
+      },
+      referredBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      referrerRole: {
+        type: String,
+        enum: ["customer", "painter", null],
+        default: null,
+      },
+      percentage: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+      },
+      bonusAmount: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      bonusStatus: {
+        type: String,
+        enum: [
+          "not_applicable",
+          "pending",
+          "credited",
+          "reversed",
+        ],
+        default: "not_applicable",
+      },
+      creditedAt: {
+        type: Date,
+        default: null,
+      },
+    },
+
+    walletPayment: {
+      amount: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      status: {
+        type: String,
+        enum: [
+          "not_used",
+          "reserved",
+          "deducted",
+          "released",
+          "reversed",
+        ],
+        default: "not_used",
+      },
+      reservedAt: {
+        type: Date,
+        default: null,
+      },
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
+      deductedAt: {
+        type: Date,
+        default: null,
+      },
+      releasedAt: {
+        type: Date,
+        default: null,
+      },
+    },
+
+    externalPaymentAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
 
     paymentMethod: {
-  type: String,
-  enum: ["flutterwave", "nomba", "bank-transfer"],
-  required: true,
-},
+      type: String,
+      enum: [
+        "flutterwave",
+        "nomba",
+        "bank-transfer",
+        "wallet",
+      ],
+      required: true,
+    },
 
     paymentStatus: {
       type: String,
@@ -118,6 +427,7 @@ const orderSchema = new mongoose.Schema(
     paymentReference: {
       type: String,
       default: "",
+      trim: true,
     },
 
     orderStatus: {
@@ -142,4 +452,6 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model("Order", orderSchema);
+const Order = mongoose.model("Order", orderSchema);
+
+export default Order;

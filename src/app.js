@@ -44,6 +44,10 @@ import inspectionBookingRoutes from "./routes/inspectionBooking.routes.js";
 import qrCodeRoutes from "./routes/qrCode.routes.js";
 import nombaPaymentRoutes from "./routes/nombaPayment.routes.js";
 
+import walletRoutes from "./routes/wallet.routes.js";
+import referralRoutes from "./routes/referral.routes.js";
+
+import adminWalletRoutes from "./routes/adminWallet.routes.js";
 /*
 |--------------------------------------------------------------------------
 | PAYSTACK WEBHOOK
@@ -320,6 +324,15 @@ app.use(
 
 
 app.use("/api/payments/nomba", nombaPaymentRoutes);
+
+
+
+// app.use("/api/payments/nomba", nombaPaymentRoutes);
+
+app.use("/api/wallet", walletRoutes);
+app.use("/api/referrals", referralRoutes);
+
+app.use("/api/admin/wallet", adminWalletRoutes);
 /*
 |--------------------------------------------------------------------------
 | ERROR HANDLING

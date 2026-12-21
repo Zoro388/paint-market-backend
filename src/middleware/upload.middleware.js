@@ -10,7 +10,7 @@ multer({
 
   limits: {
     fileSize:
-      5 *
+      15 *
       1024 *
       1024,
   },

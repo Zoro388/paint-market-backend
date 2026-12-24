@@ -220,6 +220,7 @@ export const getOrders = asyncHandler(async (req, res) => {
   });
 });
 
+
 // UPDATE ORDER STATUS
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
@@ -231,7 +232,37 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     });
   }
 
-  order.orderStatus = req.body.orderStatus;
+  const { orderStatus } = req.body;
+
+  if (!orderStatus || typeof orderStatus !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "A valid order status is required",
+    });
+  }
+
+  const fulfilmentMethod = order.fulfilmentMethod || "weighbill";
+
+  const commonStatuses = [
+    "pending",
+    "processing",
+    "delivered",
+    "cancelled",
+  ];
+
+  const allowedStatuses =
+    fulfilmentMethod === "pickup"
+      ? [...commonStatuses, "ready_for_pickup"]
+      : [...commonStatuses, "shipped"];
+
+  if (!allowedStatuses.includes(orderStatus)) {
+    return res.status(400).json({
+      success: false,
+      message: `The status "${orderStatus}" is not valid for ${fulfilmentMethod} orders`,
+    });
+  }
+
+  order.orderStatus = orderStatus;
 
   await order.save();
 
@@ -241,3 +272,4 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     order,
   });
 });
+

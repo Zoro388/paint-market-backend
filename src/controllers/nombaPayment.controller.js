@@ -1009,7 +1009,15 @@ const DELIVERY_FEE_PER_BUCKET = 7300;
 const ABUJA_STATE = "FCT - Abuja";
 const FREE_DELIVERY_MINIMUM = 50;
 
-function calculateDeliveryFee(state, bucketCount) {
+function calculateDeliveryFee(
+  state,
+  bucketCount,
+  fulfilmentMethod = "weighbill"
+) {
+  if (fulfilmentMethod === "pickup") {
+    return 0;
+  }
+
   if (
     state === ABUJA_STATE &&
     bucketCount >= FREE_DELIVERY_MINIMUM
@@ -1081,17 +1089,38 @@ async function processReferralBonus(orderId) {
 // ORDER EMAIL NOTIFICATIONS
 // ==========================================
 
+
 function sendPaidOrderNotifications(order, referralResult, reference) {
-  const subtotal = order.orderedProducts.reduce(
+  const subtotal = (order.orderedProducts || []).reduce(
     (sum, item) => sum + Number(item.subtotal || 0),
     0
   );
 
+  const isPickup = order.fulfilmentMethod === "pickup";
+
+  const deliveryFee = isPickup
+    ? 0
+    : Math.max(0, Number(order.totalAmount || 0) - subtotal);
+
+  const fulfilmentDetails = isPickup
+    ? {
+        "Fulfilment Method": "Customer Pickup",
+        "Pickup Instructions":
+          "Customer will collect from the company outlet after Paint Domain confirms the order is ready.",
+      }
+    : {
+        "Fulfilment Method": "Weighbill Delivery",
+        "Delivery Address": order.deliveryAddress || "Not provided",
+        "City": order.city || "Not provided",
+        "State": order.state || "Not provided",
+      };
+
   sendAdminEmailNotification({
     title: "New Paid Customer Order",
 
-    subtitle:
-      "A customer has successfully completed an order payment.",
+    subtitle: isPickup
+      ? "A customer has paid for an order and selected Customer Pickup."
+      : "A customer has successfully completed an order payment for Weighbill Delivery.",
 
     subject: "New Paid Order - Paint Domain",
 
@@ -1100,11 +1129,9 @@ function sendPaidOrderNotifications(order, referralResult, reference) {
       "Customer Email": order.email,
       "Customer Phone": order.phoneNumber,
 
-      "Delivery Address": order.deliveryAddress,
-      "City": order.city,
-      "State": order.state,
+      ...fulfilmentDetails,
 
-      "Ordered Items": order.orderedProducts
+      "Ordered Items": (order.orderedProducts || [])
         .map(
           (item) =>
             `${item.productName} (Qty: ${item.quantity})`
@@ -1113,9 +1140,7 @@ function sendPaidOrderNotifications(order, referralResult, reference) {
 
       "Subtotal": `₦${Number(subtotal).toLocaleString("en-NG")}`,
 
-      "Delivery Fee": `₦${Number(
-        order.totalAmount - subtotal
-      ).toLocaleString("en-NG")}`,
+      "Delivery Fee": `₦${Number(deliveryFee).toLocaleString("en-NG")}`,
 
       "Total Amount": `₦${Number(
         order.totalAmount || 0
@@ -1177,6 +1202,7 @@ export const initializeNombaPayment = async (req, res) => {
       deliveryAddress,
       state,
       city,
+      fulfilmentMethod = "weighbill",
       notes,
       orderedProducts,
       referralCode,
@@ -1187,17 +1213,30 @@ export const initializeNombaPayment = async (req, res) => {
     // VALIDATE CUSTOMER AND ORDER DETAILS
     // ======================================
 
+    if (!["pickup", "weighbill"].includes(fulfilmentMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid fulfilment method.",
+      });
+    }
+
     if (
-      !deliveryAddress ||
-      !state ||
-      !city ||
+      fulfilmentMethod === "weighbill" &&
+      (!deliveryAddress || !state || !city)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide your delivery details.",
+      });
+    }
+
+    if (
       !Array.isArray(orderedProducts) ||
       orderedProducts.length === 0
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Please provide your delivery details and cart items.",
+        message: "Your cart is empty.",
       });
     }
 
@@ -1351,7 +1390,8 @@ export const initializeNombaPayment = async (req, res) => {
 
     const deliveryFee = calculateDeliveryFee(
       state,
-      bucketCount
+      bucketCount,
+      fulfilmentMethod
     );
 
     const totalAmount = roundMoney(
@@ -1437,9 +1477,16 @@ export const initializeNombaPayment = async (req, res) => {
       email: req.user.email,
       phoneNumber: req.user.phoneNumber,
 
-      deliveryAddress,
-      state,
-      city,
+      fulfilmentMethod,
+
+      deliveryAddress:
+        fulfilmentMethod === "pickup" ? "" : deliveryAddress,
+
+      state:
+        fulfilmentMethod === "pickup" ? "" : state,
+
+      city:
+        fulfilmentMethod === "pickup" ? "" : city,
 
       orderedProducts: orderItems,
 

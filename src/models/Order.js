@@ -7,41 +7,34 @@
 //       enum: ["product", "tool"],
 //       default: "product",
 //     },
-
 //     product: {
 //       type: mongoose.Schema.Types.ObjectId,
 //       ref: "Product",
 //       default: null,
 //     },
-
 //     tool: {
 //       type: mongoose.Schema.Types.ObjectId,
 //       ref: "Tool",
 //       default: null,
 //     },
-
 //     productName: {
 //       type: String,
 //       required: true,
 //     },
-
 //     selectedColour: {
 //       type: String,
 //       default: "Default",
 //     },
-
 //     quantity: {
 //       type: Number,
 //       required: true,
 //       min: 1,
 //     },
-
 //     unitPrice: {
 //       type: Number,
 //       required: true,
 //       min: 0,
 //     },
-
 //     subtotal: {
 //       type: Number,
 //       required: true,
@@ -58,37 +51,30 @@
 //       ref: "User",
 //       required: true,
 //     },
-
 //     customerName: {
 //       type: String,
 //       required: true,
 //     },
-
 //     email: {
 //       type: String,
 //       required: true,
 //     },
-
 //     phoneNumber: {
 //       type: String,
 //       required: true,
 //     },
-
 //     deliveryAddress: {
 //       type: String,
 //       required: true,
 //     },
-
 //     state: {
 //       type: String,
 //       required: true,
 //     },
-
 //     city: {
 //       type: String,
 //       required: true,
 //     },
-
 //     orderedProducts: {
 //       type: [orderItemSchema],
 //       required: true,
@@ -97,14 +83,12 @@
 //         message: "An order must contain at least one item",
 //       },
 //     },
-
 //     totalAmount: {
 //       type: Number,
 //       required: true,
 //       min: 0,
 //     },
 
-//     // Referral tracking
 //     referral: {
 //       referralCode: {
 //         type: String,
@@ -112,32 +96,27 @@
 //         uppercase: true,
 //         trim: true,
 //       },
-
 //       referredBy: {
 //         type: mongoose.Schema.Types.ObjectId,
 //         ref: "User",
 //         default: null,
 //       },
-
 //       referrerRole: {
 //         type: String,
 //         enum: ["customer", "painter", null],
 //         default: null,
 //       },
-
 //       percentage: {
 //         type: Number,
 //         default: 0,
 //         min: 0,
 //         max: 100,
 //       },
-
 //       bonusAmount: {
 //         type: Number,
 //         default: 0,
 //         min: 0,
 //       },
-
 //       bonusStatus: {
 //         type: String,
 //         enum: [
@@ -148,21 +127,18 @@
 //         ],
 //         default: "not_applicable",
 //       },
-
 //       creditedAt: {
 //         type: Date,
 //         default: null,
 //       },
 //     },
 
-//     // Wallet contribution to this order
 //     walletPayment: {
 //       amount: {
 //         type: Number,
 //         default: 0,
 //         min: 0,
 //       },
-
 //       status: {
 //         type: String,
 //         enum: [
@@ -174,14 +150,24 @@
 //         ],
 //         default: "not_used",
 //       },
-
+//       reservedAt: {
+//         type: Date,
+//         default: null,
+//       },
+//       expiresAt: {
+//         type: Date,
+//         default: null,
+//       },
 //       deductedAt: {
+//         type: Date,
+//         default: null,
+//       },
+//       releasedAt: {
 //         type: Date,
 //         default: null,
 //       },
 //     },
 
-//     // Amount remaining for external payment.
 //     externalPaymentAmount: {
 //       type: Number,
 //       default: 0,
@@ -190,7 +176,12 @@
 
 //     paymentMethod: {
 //       type: String,
-//       enum: ["flutterwave", "nomba", "bank-transfer"],
+//       enum: [
+//         "flutterwave",
+//         "nomba",
+//         "bank-transfer",
+//         "wallet",
+//       ],
 //       required: true,
 //     },
 
@@ -203,6 +194,7 @@
 //     paymentReference: {
 //       type: String,
 //       default: "",
+//       trim: true,
 //     },
 
 //     orderStatus: {
@@ -227,7 +219,9 @@
 //   }
 // );
 
-// export default mongoose.model("Order", orderSchema);
+// const Order = mongoose.model("Order", orderSchema);
+
+// export default Order;
 
 
 
@@ -284,30 +278,46 @@ const orderSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+
     customerName: {
       type: String,
       required: true,
     },
+
     email: {
       type: String,
       required: true,
     },
+
     phoneNumber: {
       type: String,
       required: true,
     },
+
+    // How the customer wants to receive the order.
+    fulfilmentMethod: {
+      type: String,
+      enum: ["pickup", "weighbill"],
+      default: "weighbill",
+      required: true,
+    },
+
+    // These are optional for customer pickup.
     deliveryAddress: {
       type: String,
-      required: true,
+      default: "",
     },
+
     state: {
       type: String,
-      required: true,
+      default: "",
     },
+
     city: {
       type: String,
-      required: true,
+      default: "",
     },
+
     orderedProducts: {
       type: [orderItemSchema],
       required: true,
@@ -316,6 +326,7 @@ const orderSchema = new mongoose.Schema(
         message: "An order must contain at least one item",
       },
     },
+
     totalAmount: {
       type: Number,
       required: true,
@@ -435,6 +446,7 @@ const orderSchema = new mongoose.Schema(
       enum: [
         "pending",
         "processing",
+        "ready_for_pickup",
         "shipped",
         "delivered",
         "cancelled",

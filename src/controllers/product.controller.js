@@ -548,6 +548,12 @@ export const getProduct = asyncHandler(async (req, res) => {
 */
 
 export const updateProduct = asyncHandler(async (req, res) => {
+  console.log("[MOQ DEBUG] Incoming update:", {
+    productId: req.params.id,
+    moqEnabled: req.body?.moqEnabled,
+    minimumOrderQuantity: req.body?.minimumOrderQuantity,
+    bodyKeys: Object.keys(req.body || {}),
+  });
   const product = await Product.findById(req.params.id);
 
   if (!product) {
@@ -914,6 +920,11 @@ export const updateProduct = asyncHandler(async (req, res) => {
     uploadedVariants;
 
   await product.save();
+
+  console.log("[MOQ DEBUG] Saved product:", {
+    moqEnabled: product.moqEnabled,
+    minimumOrderQuantity: product.minimumOrderQuantity,
+  });
 
   res.status(200).json({
     success: true,

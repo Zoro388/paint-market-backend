@@ -1251,6 +1251,9 @@ export const initializeNombaPayment = async (req, res) => {
     let bucketCount = 0;
 
     const orderItems = [];
+    // Track MOQ quantities per product, combining different colour variants.
+    const moqQuantities = new Map();
+    const moqProducts = new Map();
 
     // ======================================
     // PROCESS CART ITEMS
@@ -1355,6 +1358,20 @@ export const initializeNombaPayment = async (req, res) => {
         });
       }
 
+      // ====================================
+      // MINIMUM ORDER QUANTITY TRACKING
+      // ====================================
+
+      if (product.moqEnabled) {
+        const productKey = product._id.toString();
+
+        moqQuantities.set(
+          productKey,
+          (moqQuantities.get(productKey) || 0) + quantity
+        );
+
+        moqProducts.set(productKey, product);
+      }
       let unitPrice;
 
       try {
@@ -1383,6 +1400,23 @@ export const initializeNombaPayment = async (req, res) => {
     }
 
     // ======================================
+    // ======================================
+    // VALIDATE MINIMUM ORDER QUANTITIES
+    // ======================================
+
+    for (const [productKey, totalQuantity] of moqQuantities.entries()) {
+      const product = moqProducts.get(productKey);
+      const minimum = Number(product.minimumOrderQuantity || 1);
+
+      if (totalQuantity < minimum) {
+        const remaining = minimum - totalQuantity;
+
+        return res.status(400).json({
+          success: false,
+          message: `Minimum order quantity for "${product.productName}" is ${minimum} buckets. Add ${remaining} more bucket(s) to proceed.`,
+        });
+      }
+    }
     // CALCULATE ORDER TOTAL
     // ======================================
 

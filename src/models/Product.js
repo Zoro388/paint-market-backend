@@ -222,8 +222,26 @@ const productSchema = new mongoose.Schema(
     productImages: [{ type: String }],
     variants: { type: [variantSchema], default: [] },
     price: { type: Number, required: true },
-    discountEnabled: { type: Boolean, default: false },
-    discountPercentage: { type: Number, default: 0, min: 0, max: 100 },
+
+// Discount settings
+discountEnabled: { type: Boolean, default: false },
+discountPercentage: {
+  type: Number,
+  default: 0,
+  min: 0,
+  max: 100,
+},
+
+// Minimum Order Quantity settings
+moqEnabled: {
+  type: Boolean,
+  default: false,
+},
+minimumOrderQuantity: {
+  type: Number,
+  default: 1,
+  min: 1,
+},
     coverageInformation: { type: String },
     productFeatures: [{ type: String }],
     questions: { type: [questionSchema], default: [] },

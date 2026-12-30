@@ -268,6 +268,31 @@ export const createProduct = asyncHandler(async (req, res) => {
   |--------------------------------------------------------------------------
   */
 
+  const moqEnabled = parseDiscountBoolean(req.body.moqEnabled, false);
+
+  if (moqEnabled === null) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid MOQ setting.",
+    });
+  }
+
+  const minimumOrderQuantity =
+    req.body.minimumOrderQuantity === undefined ||
+    req.body.minimumOrderQuantity === null ||
+    req.body.minimumOrderQuantity === ""
+      ? 1
+      : Number(req.body.minimumOrderQuantity);
+
+  if (
+    !Number.isInteger(minimumOrderQuantity) ||
+    minimumOrderQuantity < 1
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Minimum order quantity must be a whole number of at least 1.",
+    });
+  }
   const bucketFile = req.files?.find(
     (file) => file.fieldname === "productImages"
   );
@@ -436,6 +461,8 @@ export const createProduct = asyncHandler(async (req, res) => {
       price: Number(req.body.price),
       discountEnabled,
       discountPercentage,
+      moqEnabled,
+      minimumOrderQuantity,
       coverageInformation: req.body.coverageInformation,
       productFeatures,
       questions,
@@ -455,6 +482,8 @@ export const createProduct = asyncHandler(async (req, res) => {
     price: Number(req.body.price),
     discountEnabled,
     discountPercentage,
+    moqEnabled,
+    minimumOrderQuantity,
     coverageInformation: req.body.coverageInformation,
     productFeatures,
     questions,
@@ -666,6 +695,34 @@ export const updateProduct = asyncHandler(async (req, res) => {
   |--------------------------------------------------------------------------
   */
 
+  const moqEnabled = parseDiscountBoolean(
+    req.body.moqEnabled,
+    Boolean(product.moqEnabled)
+  );
+
+  if (moqEnabled === null) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid MOQ setting.",
+    });
+  }
+
+  const minimumOrderQuantity =
+    req.body.minimumOrderQuantity === undefined ||
+    req.body.minimumOrderQuantity === null ||
+    req.body.minimumOrderQuantity === ""
+      ? Number(product.minimumOrderQuantity || 1)
+      : Number(req.body.minimumOrderQuantity);
+
+  if (
+    !Number.isInteger(minimumOrderQuantity) ||
+    minimumOrderQuantity < 1
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Minimum order quantity must be a whole number of at least 1.",
+    });
+  }
   const files = req.files || [];
 
   let bucketImageFile = null;
@@ -823,6 +880,10 @@ export const updateProduct = asyncHandler(async (req, res) => {
   product.discountEnabled = discountEnabled;
 
   product.discountPercentage = discountPercentage;
+
+  product.moqEnabled = moqEnabled;
+
+  product.minimumOrderQuantity = minimumOrderQuantity;
 
   product.coverageInformation =
     req.body.coverageInformation ??

@@ -52,6 +52,8 @@ import adminWalletRoutes from "./routes/adminWallet.routes.js";
 import distributorRoutes from "./routes/distributor.routes.js";
 import distributorProductRoutes from "./routes/distributorProduct.routes.js";
 import distributorShopRoutes from "./routes/distributorShop.routes.js";
+import distributorCartRoutes from "./routes/distributorCart.routes.js";
+import distributorOrderRoutes from "./routes/distributorOrder.routes.js";
 /*
 |--------------------------------------------------------------------------
 | PAYSTACK WEBHOOK
@@ -184,7 +186,7 @@ app.get(
   (req, res) => {
     res.status(200).json({
       success: true,
-      message: "Paint Market API Running 🚀",
+      message: "Paint Market API Running ðŸš€",
     });
   }
 );
@@ -342,6 +344,8 @@ app.use(
 
 
 app.use("/api/payments/nomba", nombaPaymentRoutes);
+app.use("/api/distributor/cart", distributorCartRoutes);
+app.use("/api/distributor/orders", distributorOrderRoutes);
 
 
 

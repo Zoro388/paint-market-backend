@@ -91,46 +91,97 @@ export const signup =
     });
   });
 
+// export const login =
+//   asyncHandler(async (req, res) => {
+//     const { email, password } =
+//       req.body;
+
+//     const user =
+//       await User.findOne({
+//         email,
+//       }).select("+password");
+
+//     if (!user) {
+//       return res.status(401).json({
+//         success: false,
+//         message:
+//           "Invalid email or password.",
+//       });
+//     }
+
+//     const isMatch =
+//       await user.comparePassword(
+//         password
+//       );
+
+//     if (!isMatch) {
+//       return res.status(401).json({
+//         success: false,
+//         message:
+//           "Invalid email or password.",
+//       });
+//     }
+
+//     const token =
+//       generateToken(user._id);
+
+//     return res.status(200).json({
+//       success: true,
+//       message:
+//         "Login successful.",
+//       token,
+//       user,
+//     });
+//   });
+
+
+
 export const login =
   asyncHandler(async (req, res) => {
-    const { email, password } =
-      req.body;
+    const { email, password } = req.body;
 
-    const user =
-      await User.findOne({
-        email,
-      }).select("+password");
+    const user = await User.findOne({
+      email: String(email || "").trim().toLowerCase(),
+    }).select("+password");
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message:
-          "Invalid email or password.",
+        message: "Invalid email or password.",
       });
     }
 
-    const isMatch =
-      await user.comparePassword(
-        password
-      );
+    const isMatch = await user.comparePassword(password || "");
 
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message:
-          "Invalid email or password.",
+        message: "Invalid email or password.",
       });
     }
 
-    const token =
-      generateToken(user._id);
+    if (
+      user.role === "distributor" &&
+      user.isDistributorActive === false
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Your distributor account is currently suspended. Please contact the administrator.",
+      });
+    }
+
+    const token = generateToken(user._id);
+
+    // Never return the password hash in the login response.
+    const safeUser = user.toObject();
+    delete safeUser.password;
 
     return res.status(200).json({
       success: true,
-      message:
-        "Login successful.",
+      message: "Login successful.",
       token,
-      user,
+      user: safeUser,
+      mustChangePassword: Boolean(user.mustChangePassword),
     });
   });
 
@@ -143,6 +194,45 @@ export const logout =
     });
   });
 
+// export const changePassword =
+//   asyncHandler(async (req, res) => {
+//     const {
+//       currentPassword,
+//       newPassword,
+//     } = req.body;
+
+//     const user =
+//       await User.findById(
+//         req.user._id
+//       ).select("+password");
+
+//     const isMatch =
+//       await user.comparePassword(
+//         currentPassword
+//       );
+
+//     if (!isMatch) {
+//       return res.status(400).json({
+//         success: false,
+//         message:
+//           "Current password is incorrect.",
+//       });
+//     }
+
+//     user.password =
+//       newPassword;
+
+//     await user.save();
+
+//     return res.status(200).json({
+//       success: true,
+//       message:
+//         "Password updated successfully.",
+//     });
+//   });
+
+
+
 export const changePassword =
   asyncHandler(async (req, res) => {
     const {
@@ -150,33 +240,57 @@ export const changePassword =
       newPassword,
     } = req.body;
 
-    const user =
-      await User.findById(
-        req.user._id
-      ).select("+password");
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password and new password are required.",
+      });
+    }
 
-    const isMatch =
-      await user.comparePassword(
-        currentPassword
-      );
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain at least 8 characters.",
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Your new password must be different from your current password.",
+      });
+    }
+
+    const user = await User.findById(req.user._id).select("+password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
 
     if (!isMatch) {
       return res.status(400).json({
         success: false,
-        message:
-          "Current password is incorrect.",
+        message: "Current password is incorrect.",
       });
     }
 
-    user.password =
-      newPassword;
+    user.password = newPassword;
+
+    if (user.role === "distributor") {
+      user.mustChangePassword = false;
+    }
 
     await user.save();
 
     return res.status(200).json({
       success: true,
-      message:
-        "Password updated successfully.",
+      message: "Password updated successfully.",
+      mustChangePassword: false,
     });
   });
 
@@ -320,15 +434,31 @@ export const resetPassword =
     });
   });
 
+// export const checkAuthStatus = async (req, res) => {
+//   res.status(200).json({
+//     success: true,
+//     authenticated: true,
+//     user: {
+//       id: req.user._id,
+//       name: req.user.name,
+//       email: req.user.email,
+//       role: req.user.role,
+//     },
+//   });
+// };
+
 export const checkAuthStatus = async (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     authenticated: true,
     user: {
       id: req.user._id,
-      name: req.user.name,
+      firstName: req.user.firstName,
+      lastName: req.user.lastName,
       email: req.user.email,
       role: req.user.role,
+      mustChangePassword: Boolean(req.user.mustChangePassword),
+      isDistributorActive: req.user.isDistributorActive,
     },
   });
 };

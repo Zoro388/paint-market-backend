@@ -48,6 +48,8 @@ import walletRoutes from "./routes/wallet.routes.js";
 import referralRoutes from "./routes/referral.routes.js";
 
 import adminWalletRoutes from "./routes/adminWallet.routes.js";
+
+import distributorRoutes from "./routes/distributor.routes.js";
 /*
 |--------------------------------------------------------------------------
 | PAYSTACK WEBHOOK
@@ -264,6 +266,11 @@ app.use(
 app.use(
   "/api/cart",
   cartRoutes
+);
+
+app.use(
+  "/api/admin/distributors",
+  distributorRoutes
 );
 
 app.use(
